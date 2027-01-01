@@ -1,134 +1,61 @@
-import {
-	Editor,
-	MarkdownView,
-	MarkdownFileInfo,
-	Modal,
-	Notice,
-	Plugin,
-} from 'obsidian';
-import {
-	DEFAULT_SETTINGS,
-	MyPluginSettings,
-	SampleSettingTab,
-} from './settings';
+import {debounce, Plugin} from 'obsidian';
+import {moved, within} from './domain/paths';
+import {observeVault} from './storage/events';
+import {renameReferences} from './storage/rename';
+import {LearningSettings, loadSettings, Settings} from './settings';
+import {report} from './ui/controls';
+import {LearningView, VIEW} from './ui/view';
 
-// Remember to rename these classes and interfaces!
+export default class LearningPlugin extends Plugin {
+	settings!: Settings;
+	private renames = Promise.resolve();
 
-/**
- * The plugin's entry point. Obsidian creates one instance of this class
- * when the plugin is enabled and calls {@link MyPlugin.onload}.
- */
-export default class MyPlugin extends Plugin {
-	/** The current settings, loaded in {@link MyPlugin.onload}. */
-	settings!: MyPluginSettings;
-
-	/**
-	 * Called when the plugin is enabled. Register commands, views and
-	 * event handlers here, so Obsidian can remove them when the plugin
-	 * is disabled.
-	 */
 	async onload() {
-		await this.loadSettings();
-
-		// This creates an icon in the left ribbon.
-		this.addRibbonIcon('dice', 'Sample', (_evt: MouseEvent) => {
-			// Called when the user clicks the icon.
-			new Notice('This is a notice!');
+		try {
+			this.settings = loadSettings(await this.loadData() as Partial<Settings> | null);
+		} catch (error) {
+			report(error);
+			this.settings = loadSettings(null);
+		}
+		this.registerView(VIEW, leaf => new LearningView(leaf, this));
+		const open = () => { void this.openProjects().catch(report); };
+		this.addCommand({id: 'open-learning-projects', name: 'Открыть учебные проекты', callback: open});
+		this.addRibbonIcon('graduation-cap', 'Учебные проекты', open);
+		this.addSettingTab(new LearningSettings(this.app, this));
+		this.register(() => this.refresh.cancel());
+		observeVault(this, this.app.vault, () => this.settings.root, this.refresh, (before, after) => {
+			this.renames = this.renames.then(() => this.rename(before, after)).catch(report);
 		});
-
-		// This adds a status bar item to the bottom of the app. Does not work on mobile apps.
-		const statusBarItemEl = this.addStatusBarItem();
-		statusBarItemEl.setText('Status bar text');
-
-		// This adds a simple command that can be triggered anywhere
-		this.addCommand({
-			id: 'open-modal-simple',
-			name: 'Open modal (simple)',
-			callback: () => {
-				new SampleModal(this.app).open();
-			},
-		});
-		// This adds an editor command that can perform some operation on the current editor instance
-		this.addCommand({
-			id: 'replace-selected',
-			name: 'Replace selected content',
-			editorCallback: (
-				editor: Editor,
-				_ctx: MarkdownView | MarkdownFileInfo,
-			) => {
-				editor.replaceSelection('Sample editor command');
-			},
-		});
-		// This adds a complex command that can check whether the current state of the app allows execution of the command
-		this.addCommand({
-			id: 'open-modal-complex',
-			name: 'Open modal (complex)',
-			checkCallback: (checking: boolean) => {
-				// Conditions to check
-				const markdownView =
-					this.app.workspace.getActiveViewOfType(MarkdownView);
-				if (markdownView) {
-					// If checking is true, we're simply "checking" if the command can be run.
-					// If checking is false, then we want to actually perform the operation.
-					if (!checking) {
-						new SampleModal(this.app).open();
-					}
-
-					// This command will only show up in Command Palette when the check function returns true
-					return true;
-				}
-				return false;
-			},
-		});
-
-		// This adds a settings tab so the user can configure various aspects of the plugin
-		this.addSettingTab(new SampleSettingTab(this.app, this));
-
-		// If the plugin hooks up any global DOM events (on parts of the app that doesn't belong to this plugin)
-		// Using this function will automatically remove the event listener when this plugin is disabled.
-		this.registerDomEvent(activeDocument, 'click', (_evt: MouseEvent) => {
-			new Notice('Click');
-		});
-
-		// When registering intervals, this function will automatically clear the interval when the plugin is disabled.
-		this.registerInterval(
-			window.setInterval(() => console.log('setInterval'), 5 * 60 * 1000),
-		);
 	}
 
-	/**
-	 * Called when the plugin is disabled. Anything registered with the
-	 * `register*` helpers is cleaned up automatically.
-	 */
-	onunload() {}
-
-	/**
-	 * Loads the saved settings, filling in a default for every value that
-	 * has not been saved yet.
-	 */
-	async loadSettings() {
-		this.settings = Object.assign(
-			{},
-			DEFAULT_SETTINGS,
-			(await this.loadData()) as Partial<MyPluginSettings>,
-		);
+	private async rename(before: string, after: string) {
+		const {root, project} = this.settings;
+		if (within(root, before) || within(project, before)) {
+			await this.select(moved(project, before, after), moved(root, before, after));
+		} else {
+			await renameReferences(this.app.vault, root, before, after);
+		}
 	}
 
-	/** Saves the current settings to the plugin's `data.json`. */
-	async saveSettings() {
+	private refresh = debounce(() => {
+		for (const {view} of this.app.workspace.getLeavesOfType(VIEW)) {
+			if (view instanceof LearningView) void view.refresh().catch(report);
+		}
+	}, 120, true);
+
+	async select(project: string, root = this.settings.root) {
+		this.settings = {project, root};
+		this.refresh();
 		await this.saveData(this.settings);
 	}
-}
 
-/** A modal that shows a short message, opened by the sample commands. */
-class SampleModal extends Modal {
-	onOpen() {
-		const { contentEl } = this;
-		contentEl.setText('Woah!');
-	}
-
-	onClose() {
-		const { contentEl } = this;
-		contentEl.empty();
+	private async openProjects() {
+		const {workspace} = this.app;
+		let leaf = workspace.getLeavesOfType(VIEW)[0];
+		if (!leaf) {
+			leaf = workspace.getLeaf('tab');
+			await leaf.setViewState({type: VIEW, active: true});
+		}
+		await workspace.revealLeaf(leaf);
 	}
 }

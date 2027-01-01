@@ -1,14 +1,15 @@
 {
-	"name": "obsidian-sample-plugin",
+	"name": "xmind",
 	"version": "1.0.0",
-	"description": "This is a sample plugin for Obsidian (https://obsidian.md)",
+	"description": "Local learning projects for Obsidian",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {
 		"dev": "node esbuild.config.mjs",
 		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
 		"version": "node version-bump.mjs && git add manifest.json versions.json",
-		"lint": "eslint ."
+		"lint": "eslint .",
+		"test": "esbuild tests/tests.ts --bundle --platform=node --outfile=node_modules/.cache/xmind-tests.cjs && node node_modules/.cache/xmind-tests.cjs"
 	},
 	"keywords": [],
 	"license": "0BSD",

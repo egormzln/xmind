@@ -1,118 +1,65 @@
-# Obsidian Sample Plugin
+# xmind
 
-This is a sample plugin for Obsidian (https://obsidian.md).
+Локальный плагин для Obsidian 1.7.2 и новее. Один предмет занимает одну папку. Карта тем и доска хранятся в Markdown. Плагин работает без сервера, телеметрии и дополнительных плагинов.
 
-This project uses TypeScript to provide type checking and documentation.
-The repo depends on the latest plugin API (obsidian.d.ts) in TypeScript Definition format, which contains TSDoc comments describing what it does.
+## Установка
 
-This sample plugin demonstrates some of the basic functionality the plugin API can do.
+Если проект уже собран в папке хранилища `.obsidian/plugins/xmind/`, достаточно перезагрузить Obsidian. Для другого хранилища скопируйте в такую же папку три файла — `main.js`, `manifest.json` и `styles.css`.
 
-- Adds a ribbon icon, which shows a Notice when clicked.
-- Adds a command "Open modal (simple)" which opens a Modal.
-- Adds a plugin setting tab to the settings page.
-- Registers a global click event and outputs a Notice on click.
-- Registers a global interval which logs 'setInterval' to the console.
+1. Откройте **Настройки → Сторонние плагины** и включите **xmind**.
+2. В палитре команд выберите **Открыть учебные проекты** или нажмите значок академической шапочки на ленте.
+3. Нажмите **Создать проект** и задайте название. Следующий проект создаётся кнопкой **+** рядом со списком предметов.
 
-## First time developing plugins?
+По умолчанию проекты лежат в `xmind`. Другой путь задаётся в **Настройки → xmind → Папка учебных проектов**. Изменение настройки оставляет файлы на прежнем месте.
 
-Quick starting guide for new plugin devs:
+## Карта и граф
 
-- Check if [someone already developed a plugin for what you want](https://obsidian.md/plugins)! There might be an existing plugin similar enough that you can partner up with.
-- Make a copy of this repo as a template with the "Use this template" button (login to GitHub if you don't see it).
-- Clone your repo to a local development folder. For convenience, you can place this folder in your `.obsidian/plugins/your-plugin-name` folder.
-- Install NodeJS, then run `npm i` in the command line under your repo folder.
-- Run `npm run dev` to compile your plugin from `src/main.ts` to `main.js`.
-- Make changes to `src/main.ts` (or create new `.ts` files). Those changes should be automatically compiled into `main.js`.
-- Reload Obsidian to load the new version of your plugin.
-- Enable plugin in settings window.
-- For updates to the Obsidian API run `npm update` in the command line under your repo folder.
+В **Learning Map** слева показано дерево, справа — интерактивный граф. На узком экране граф расположен над деревом. Выберите узел, чтобы раскрыть ветку, или название в дереве, чтобы выделить соседей. Перетаскивание сдвигает граф, колесо меняет масштаб. Сплошные линии соответствуют иерархии, пунктирные — дополнительным связям.
 
-## Releasing new releases
+Если есть папка `Topics/`, именно её заметки определяют карту. Кнопка **Открыть тему** у выбранного узла открывает Markdown. Изменяйте поле **Родитель** и список **Связи** обычными внутренними ссылками. Сохраняйте уникальный `topic` и числовой порядок `order`. Файл `Learning Map.md` сохраняет исходный снимок для перенесённых проектов. Для старых проектов без Topics он по-прежнему основной. В общем графе Obsidian для просмотра только тем ML используйте фильтр `path:"xmind/ML/Topics/"`.
 
-This template includes a GitHub Actions workflow, [`.github/workflows/release.yml`](.github/workflows/release.yml), that builds your plugin and drafts a release whenever you push a tag.
+## Первый проект
 
-- If your new release needs a newer version of Obsidian, update `minAppVersion` in `manifest.json` first.
-- Run `npm version patch`, `npm version minor` or `npm version major`. This bumps the version in `package.json` and `manifest.json`, and adds the new version to `versions.json` so older versions of Obsidian can download a compatible older version of your plugin.
-- `npm version` also commits these changes and tags the commit with the new version, such as `1.0.1`, so you don't need to create the tag yourself. The tag has no `v` prefix, because `.npmrc` sets `tag-version-prefix=""`.
-- Push the commit and the tag, for example `git push` and then `git push origin 1.0.1`.
-- The workflow then builds `main.js`, creates a [build provenance attestation](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/using-artifact-attestations-to-establish-provenance-for-builds) for `main.js` and `styles.css` (if present), and creates a draft GitHub release with `manifest.json`, `main.js` and `styles.css` attached.
-- Open the draft on your repo's Releases page, add release notes, and publish it.
+1. Создайте предмет **Алгебра**. Через файловый проводник положите PDF и транскрипцию в `xmind/Алгебра/Materials/`. Внешние ссылки можно сохранить в обычной заметке Markdown в этой папке. Откройте **Materials** и выберите файл.
+2. В **Learning Map** нажмите **Добавить тему**. Назовите её «Векторы». Кнопка **+** у темы добавляет подтему. Для ручной привязки источников введите по строке на источник, заменив пути и позиции на реальные.
 
-Users can check that a release file was built by your workflow from your repository with `gh attestation verify main.js --repo <owner>/<repo>`. Artifact attestations are available for public repositories.
+   ```text
+   @Detailed Materials/Курс.pdf | p. 3-6
+   @Brief Materials/Лекция.md | #Скалярное произведение
+   @Mention Materials/Запись.md | 00:02:30-00:03:15
+   ```
 
-If you do not use GitHub Actions, you can release by hand instead:
+3. Найдите подтему в поиске и выберите источник. PDF открывается с начала диапазона, Markdown — у заголовка. Таймкод отображается как ориентир, без автоматической перемотки. Если позиция неизвестна, оставьте только глубину и путь.
+4. У темы нажмите **Добавить в Backlog**. В **Board** перетащите задачу в **Learning**. Карандаш позволяет изменить колонку, тему и связь с конспектом. Стрелки меняют порядок. Кнопка **+** в колонке создаёт самостоятельную задачу.
+5. На карточке выберите **Создать конспект**. В **Notes** появится Markdown со ссылками и разделами для теории, практики и вопросов. Существующий конспект можно выбрать в редакторе задачи.
+6. Вернитесь к карте и проверьте статус. После перезапуска Obsidian откройте проект снова и убедитесь, что порядок задач, ссылки и конспект сохранились.
 
-- Update the version in `manifest.json` and add it to `versions.json` (or run `npm version` as above).
-- Run `npm run build`.
-- Create a new GitHub release using your new version number as the "Tag version". Use the exact version number, don't include a prefix `v`. See here for an example: https://github.com/obsidianmd/obsidian-sample-plugin/releases
-- Upload the files `manifest.json`, `main.js`, `styles.css` as binary attachments. Note: The manifest.json file must be in two places, first the root path of your repository and also in the release.
-- Publish the release.
+## Работа с агентом
 
-## Adding your plugin to the community plugin list
+Плагин не запускает агента и ничего ему не отправляет. Предоставьте выбранному агенту доступ к папке предмета и [SKILL.md](SKILL.md). Если установлены только три файла плагина, передайте инструкцию отдельно. Для приватных материалов учитывайте, где выбранный агент обрабатывает данные.
 
-- Check the [plugin guidelines](https://docs.obsidian.md/Plugins/Releasing/Plugin+guidelines).
-- Publish an initial version.
-- Make sure you have a `README.md` file in the root of your repo.
-- Make a pull request at https://github.com/obsidianmd/obsidian-releases to add your plugin.
+Пример запроса из корня хранилища при установке из исходников
 
-## How to use
+> Прочитай .obsidian/plugins/xmind/SKILL.md. Проанализируй Materials в xmind/Алгебра и обнови заметки в Topics по их текущему формату. Сохрани мои темы и идентификаторы. Сообщи, что не удалось прочитать.
 
-- Clone this repo.
-- Make sure your NodeJS is at least v18 (`node --version`).
-- `npm i` to install dependencies.
-- `npm run dev` to start compilation in watch mode.
+После добавления лекций повторите запрос, указав новые файлы. Изменения появятся после уведомления Obsidian об обновлении файла. Статус хранится только в Board.md. На одну тему приходится не более одной карточки.
 
-## Manually installing the plugin
+## Если файл изменён или недоступен
 
-- Copy over `main.js`, `styles.css`, `manifest.json` to your vault `VaultFolder/.obsidian/plugins/your-plugin-id/`.
+- Значок документа на карте или доске открывает исходный Markdown. Собственный текст храните вне размеченного блока. Форматы и примеры приведены в [ARCHITECTURE.md](ARCHITECTURE.md).
+- Если во время редактирования агент изменил файл, сохранение из прежней формы будет отклонено. Скопируйте свои правки, закройте форму и повторите их на свежей версии.
+- При повреждении документа исправьте выделенную в сообщении строку или восстановите файл из истории. Плагин не заменяет его пустым шаблоном.
+- При переименовании внутри проекта плагин обновляет ссылки по событию Vault. После перемещения за пределы проекта или при отключённом плагине проверьте пути вручную. Сохраняйте имена Materials, Notes, Learning Map.md и Board.md.
 
-## Improve code quality with eslint
+## Разработка
 
-- [ESLint](https://eslint.org/) is a tool that analyzes your code to quickly find problems. You can run ESLint against your plugin to find common bugs and ways to improve your code.
-- This project already has eslint preconfigured, you can invoke a check by running`npm run lint`
-- Together with a custom eslint [plugin](https://github.com/obsidianmd/eslint-plugin) for Obsidan specific code guidelines.
-- A GitHub action is preconfigured to automatically lint every commit on all branches.
+Используйте Node.js LTS и npm. Проверено с Node.js 22.
 
-## Document your code with TSDoc
-
-- The sample code documents its classes, functions and settings with [TSDoc](https://tsdoc.org/) comments (`/** ... */`).
-- Your editor shows these comments when you hover over a name or pick it from autocomplete, the same way it shows the documentation in `obsidian.d.ts`.
-- You can document your own code the same way if you like. It is optional, and most helpful where a name alone does not explain what something does.
-
-## Funding URL
-
-You can include funding URLs where people who use your plugin can financially support it.
-
-The simple way is to set the `fundingUrl` field to your link in your `manifest.json` file:
-
-```json
-{
-	"fundingUrl": "https://buymeacoffee.com"
-}
+```sh
+npm ci
+npm test
+npm run build
+npm run lint
 ```
 
-If you have multiple URLs, you can also do:
-
-```json
-{
-	"fundingUrl": {
-		"Buy Me a Coffee": "https://buymeacoffee.com",
-		"GitHub Sponsor": "https://github.com/sponsors",
-		"Patreon": "https://www.patreon.com/"
-	}
-}
-```
-
-## API Documentation
-
-See https://docs.obsidian.md
-
-## Contributing to this sample plugin
-
-Only collaborators can open pull requests in this repository. To propose a change:
-
-1. Fork the repository and commit the change on a branch in your fork.
-2. [Open an issue](https://github.com/obsidianmd/obsidian-sample-plugin/issues/new) that explains the change and why it is needed, and links your branch or commit.
-3. A maintainer reviews the proposal and, if it is accepted, lands the change.
-
-If you created your plugin from this template, remove this section from your README.
+Для пересборки при изменениях используйте `npm run dev`. Тесты используют временную модель Vault в памяти. Проверку настоящего приложения выполняйте по шагам выше. [План реализации](IMPLEMENTATION_PLAN.md) описывает этапы и критерии проверки.
