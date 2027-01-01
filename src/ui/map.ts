@@ -1,4 +1,6 @@
 import {GraphTopic, parentsOf} from '../domain/graph';
+import {loadCards} from '../storage/flashcards';
+import {cardForm} from './card-form';
 import {renderGraph} from './graph';
 import {App, SearchComponent, Setting} from 'obsidian';
 import {linkedTasks, Task, taskFor} from '../domain/tasks';
@@ -130,6 +132,10 @@ export function renderMap(app: App, panel: Panel, parent: HTMLElement, project: 
 					tasks.push(taskFor(topic, newId()));
 				}), 'list-plus');
 			}
+			rows.button(actions, 'Создать карточку', async () => {
+				const {cards} = await loadCards(app.vault, project);
+				cardForm(app, project, map.items, cards, topic.id);
+			}, 'layers');
 			rows.button(actions, 'Добавить подтему', () => edit(undefined, topic.id), 'plus');
 			rows.button(actions, 'Изменить тему', () => edit(topic), 'pencil');
 			rows.button(actions, 'Удалить тему', () => remove(topic), 'trash-2').setDisabled(!board || Boolean(task));

@@ -25,10 +25,11 @@ export async function createProject(vault: Vault, root: string, name: string) {
 	await vault.createFolder(path + '/Materials');
 	await vault.createFolder(path + '/Notes');
 	await vault.createFolder(path + '/Topics');
+	await vault.createFolder(path + '/Flashcards');
 	return path;
 }
 
-export function listFiles(vault: Vault, project: string, folder: 'Materials' | 'Notes' | 'Topics') {
+export function listFiles(vault: Vault, project: string, folder: 'Materials' | 'Notes' | 'Topics' | 'Flashcards') {
 	const start = vault.getFolderByPath(project + '/' + folder);
 	if (!start) throw new Error('Не найдена папка ' + folder);
 	const folders: TFolder[] = [start];

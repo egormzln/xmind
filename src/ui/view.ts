@@ -2,6 +2,8 @@ import {DropdownComponent, ItemView, WorkspaceLeaf} from 'obsidian';
 import type LearningPlugin from '../main';
 import {boardFormat} from '../storage/board';
 import {tryLoad} from '../storage/document';
+import {loadCards} from '../storage/flashcards';
+import {renderCards, StudySession} from './flashcards';
 import {loadMap} from '../storage/topics';
 import {projects, createProject, MAP, BOARD} from '../storage/projects';
 import {renderBoard} from './board';
@@ -10,12 +12,13 @@ import {openFile, renderFiles} from './files';
 import {renderMap, TreeState} from './map';
 
 export const VIEW = 'xmind-learning-projects';
-const sections = ['Materials', 'Learning Map', 'Board', 'Notes'] as const;
+const sections = ['Materials', 'Learning Map', 'Board', 'Notes', 'Flashcards'] as const;
 
 export class LearningView extends ItemView {
 	private section: typeof sections[number] = 'Learning Map';
 	private panel = this.addChild(new Panel());
 	private project = '';
+	private study = new StudySession();
 	private tree: TreeState = {search: '', collapsed: new Set()};
 
 	constructor(leaf: WorkspaceLeaf, private owner: LearningPlugin) {
@@ -39,7 +42,10 @@ export class LearningView extends ItemView {
 		const sameProject = this.project === project;
 		const scrollTop = sameProject ? this.contentEl.scrollTop : 0;
 		const scrollLeft = sameProject ? this.contentEl.querySelector('.lp-board')?.scrollLeft ?? 0 : 0;
-		if (!sameProject) this.tree = {search: '', collapsed: new Set()};
+		if (!sameProject) {
+			this.tree = {search: '', collapsed: new Set()};
+			this.study = new StudySession();
+		}
 		this.project = project;
 		this.removeChild(this.panel);
 		const panel = this.panel = this.addChild(new Panel());
@@ -75,6 +81,19 @@ export class LearningView extends ItemView {
 		if (this.section === 'Materials' || this.section === 'Notes') {
 			renderFiles(this.app, panel, this.contentEl, project, this.section);
 			this.contentEl.scrollTop = scrollTop;
+			return;
+		}
+		if (this.section === 'Flashcards') {
+			const [map, {cards, errors}] = await Promise.all([
+				this.study.active ? undefined : loadMap(this.app, project),
+				loadCards(vault, project),
+			]);
+			if (panel !== this.panel) return;
+			if (map instanceof Error) errors.push(map.message);
+			for (const text of errors) this.contentEl.createEl('p', {text, cls: 'lp-error'});
+			renderCards(this.app, panel, this.contentEl, project, cards,
+				map instanceof Error ? [] : map?.items ?? [], this.study, () => this.refresh());
+			this.contentEl.scrollTop = this.study.active ? 0 : scrollTop;
 			return;
 		}
 		const isMap = this.section === 'Learning Map';

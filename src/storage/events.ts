@@ -11,7 +11,7 @@ export function observeVault(owner: Component, vault: Vault, root: () => string,
 	owner.registerEvent(vault.on('delete', file => changed(file.path)));
 	owner.registerEvent(vault.on('modify', file => {
 		// Lists display paths only. Editing a note should not interrupt a map search.
-		if (file.name === MAP || file.name === BOARD || file.path.includes('/Topics/')) changed(file.path);
+		if (file.name === MAP || file.name === BOARD || file.path.includes('/Topics/') || file.path.includes('/Flashcards/')) changed(file.path);
 	}));
 	owner.registerEvent(vault.on('rename', (file, old) => {
 		if (within(old, root()) || within(file.path, root()) || within(root(), old)) {

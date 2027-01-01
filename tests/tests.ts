@@ -1,3 +1,4 @@
+import './flashcards';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
@@ -24,6 +25,7 @@ void test('create, discover and reopen nested project without overwriting', asyn
 	assert.equal(await createProject(vault, root, 'ML'), project);
 	assert.deepEqual(projects(vault, root), [project]);
 	assert.deepEqual(listFiles(vault, project, 'Notes'), []);
+	assert.deepEqual(listFiles(vault, project, 'Flashcards'), []);
 	assert.deepEqual(listFiles(vault, project, 'Materials'), []);
 	assert.equal(files.get(mapPath), emptyMap);
 	assert.equal(files.get(boardPath), emptyBoard);
@@ -227,9 +229,10 @@ void test('vault events refresh the project, filter out unrelated changes and tr
 	assert.equal(refreshes, 0);
 	emit('modify', mapPath);
 	emit('modify', boardPath);
+	emit('modify', project + '/Flashcards/Q.md');
 	emit('create', project + '/Materials/Lecture.pdf');
 	emit('delete', boardPath);
 	emit('rename', project + '/Notes/B.md', project + '/Notes/A.md');
-	assert.equal(refreshes, 5);
+	assert.equal(refreshes, 6);
 	assert.equal(rename, project + '/Notes/A.md -> ' + project + '/Notes/B.md');
 });
